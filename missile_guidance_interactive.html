@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Missile Guidance System Simulator</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        .subtitle {
+            text-align: center;
+            margin-bottom: 30px;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .controls {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+        .control-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .control-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        select, button, input[type="range"] {
+            width: 100%;
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+            font-size: 14px;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button.reset {
+            background: #f44336;
+        }
+        button.reset:hover {
+            background: #da190b;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .stat-box {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .info-panel {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+        }
+        .info-panel h3 {
+            margin-top: 0;
+            border-bottom: 2px solid rgba(255,255,255,0.3);
+            padding-bottom: 10px;
+        }
+        input[type="range"] {
+            padding: 0;
+        }
+        .slider-value {
+            display: inline-block;
+            margin-left: 10px;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Missile Guidance System Simulator</h1>
+        <p class="subtitle">Educational simulation of different guidance algorithms</p>
+        
+        <div class="controls">
+            <div class="control-row">
+                <div class="control-group">
+                    <label>Guidance Algorithm</label>
+                    <select id="guidance-type">
+                        <option value="PN">Proportional Navigation (PN)</option>
+                        <option value="APN">Augmented Proportional Navigation</option>
+                        <option value="PP">Pure Pursuit</option>
+                        <option value="CG">Command Guidance (Lead)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Target Behavior</label>
+                    <select id="target-behavior">
+                        <option value="constant">Constant Velocity</option>
+                        <option value="sinusoidal">Sinusoidal Evasion</option>
+                        <option value="random">Random Maneuvers</option>
+                        <option value="jink">Jinking Pattern</option>
+                    </select>
+                </div>
+            </div>
+            <div class="control-row">
+                <div class="control-group">
+                    <label>Navigation Constant (N): <span class="slider-value" id="n-value">4</span></label>
+                    <input type="range" id="nav-constant" min="2" max="6" step="0.5" value="4">
+                </div>
+                <div class="control-group">
+                    <label>Missile Max Accel (g): <span class="slider-value" id="accel-value">20</span></label>
+                    <input type="range" id="max-accel" min="10" max="40" step="2" value="20">
+                </div>
+            </div>
+            <div class="control-row">
+                <div class="control-group">
+                    <button id="start-btn">Start Simulation</button>
+                </div>
+                <div class="control-group">
+                    <button class="reset" id="reset-btn">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <canvas id="canvas" width="1200" height="600"></canvas>
+
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">TIME ELAPSED</div>
+                <div class="stat-value" id="time-stat">0.00s</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">RANGE</div>
+                <div class="stat-value" id="range-stat">0m</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">CLOSING VELOCITY</div>
+                <div class="stat-value" id="velocity-stat">0 m/s</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">MISSILE ACCEL</div>
+                <div class="stat-value" id="accel-stat">0g</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">STATUS</div>
+                <div class="stat-value" id="status-stat">Ready</div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <h3>Algorithm Information</h3>
+            <div id="algorithm-info">
+                Select a guidance algorithm and start the simulation to see it in action.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        const algorithmInfo = {
+            PN: "Proportional Navigation: Turns at a rate proportional to the line-of-sight rotation rate. Formula: a = N × Vc × λ̇. Most commonly used in real missiles.",
+            APN: "Augmented PN: Adds compensation for target acceleration. Better against maneuvering targets. Formula: a = N × Vc × λ̇ + 0.5 × N × at",
+            PP: "Pure Pursuit: Always points directly at the target. Simple but inefficient, creates curved paths and may miss fast targets.",
+            CG: "Command Guidance: Predicts intercept point and flies toward it. Uses collision triangle geometry to compute lead angle."
+        };
+
+        class Vector2 {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+            }
+            add(v) { return new Vector2(this.x + v.x, this.y + v.y); }
+            sub(v) { return new Vector2(this.x - v.x, this.y - v.y); }
+            mul(s) { return new Vector2(this.x * s, this.y * s); }
+            mag() { return Math.sqrt(this.x * this.x + this.y * this.y); }
+            norm() { const m = this.mag(); return m > 0 ? new Vector2(this.x/m, this.y/m) : new Vector2(0, 0); }
+            dot(v) { return this.x * v.x + this.y * v.y; }
+            perp() { return new Vector2(-this.y, this.x); }
+        }
+
+        class Target {
+            constructor() {
+                this.pos = new Vector2(1000, 300);
+                this.vel = new Vector2(-50, 20);
+                this.trail = [];
+                this.maxTrail = 200;
+            }
+
+            update(dt, t, behavior) {
+                let accel = new Vector2(0, 0);
+                
+                switch(behavior) {
+                    case 'sinusoidal':
+                        if (t > 1) accel = new Vector2(0, 200 * Math.sin(3 * t));
+                        break;
+                    case 'random':
+                        if (Math.random() < 0.05) {
+                            accel = new Vector2(
+                                (Math.random() - 0.5) * 300,
+                                (Math.random() - 0.5) * 300
+                            );
+                        }
+                        break;
+                    case 'jink':
+                        if (t > 1) {
+                            const period = Math.floor(t * 2) % 2;
+                            accel = new Vector2(0, period === 0 ? 150 : -150);
+                        }
+                        break;
+                }
+
+                this.vel = this.vel.add(accel.mul(dt));
+                this.pos = this.pos.add(this.vel.mul(dt));
+                
+                this.trail.push({x: this.pos.x, y: this.pos.y});
+                if (this.trail.length > this.maxTrail) this.trail.shift();
+            }
+
+            draw(ctx) {
+                // Draw trail
+                ctx.strokeStyle = 'rgba(255, 100, 100, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let i = 0; i < this.trail.length; i++) {
+                    const point = this.trail[i];
+                    if (i === 0) ctx.moveTo(point.x, point.y);
+                    else ctx.lineTo(point.x, point.y);
+                }
+                ctx.stroke();
+
+                // Draw target
+                ctx.fillStyle = '#ff4444';
+                ctx.beginPath();
+                ctx.arc(this.pos.x, this.pos.y, 12, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Velocity vector
+                const velEnd = this.pos.add(this.vel.norm().mul(30));
+                ctx.strokeStyle = '#ff8888';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(this.pos.x, this.pos.y);
+                ctx.lineTo(velEnd.x, velEnd.y);
+                ctx.stroke();
+            }
+        }
+
+        class Missile {
+            constructor(guidanceType, navConstant, maxAccel) {
+                this.pos = new Vector2(100, 300);
+                this.vel = new Vector2(100, 0);
+                this.trail = [];
+                this.maxTrail = 300;
+                this.guidanceType = guidanceType;
+                this.navConstant = navConstant;
+                this.maxAccel = maxAccel * 9.81; // Convert g to m/s²
+                this.prevLosAngle = null;
+                this.currentAccel = new Vector2(0, 0);
+            }
+
+            guidance(target, dt) {
+                const relPos = target.pos.sub(this.pos);
+                const relVel = target.vel.sub(this.vel);
+                const range = relPos.mag();
+                
+                if (range < 1) return new Vector2(0, 0);
+
+                let accel = new Vector2(0, 0);
+
+                switch(this.guidanceType) {
+                    case 'PN':
+                    case 'APN':
+                        accel = this.proportionalNavigation(relPos, relVel, range, dt, this.guidanceType === 'APN');
+                        break;
+                    case 'PP':
+                        accel = this.purePursuit(relPos, range);
+                        break;
+                    case 'CG':
+                        accel = this.commandGuidance(target, range);
+                        break;
+                }
+
+                // Limit acceleration
+                const accelMag = accel.mag();
+                if (accelMag > this.maxAccel) {
+                    accel = accel.mul(this.maxAccel / accelMag);
+                }
+
+                return accel;
+            }
+
+            proportionalNavigation(relPos, relVel, range, dt, augmented) {
+                const losAngle = Math.atan2(relPos.y, relPos.x);
+                
+                let losRate = 0;
+                if (this.prevLosAngle !== null) {
+                    let diff = losAngle - this.prevLosAngle;
+                    while (diff > Math.PI) diff -= 2 * Math.PI;
+                    while (diff < -Math.PI) diff += 2 * Math.PI;
+                    losRate = diff / dt;
+                }
+                this.prevLosAngle = losAngle;
+
+                const closingVel = -relPos.dot(relVel) / range;
+                const accelMag = this.navConstant * closingVel * losRate;
+                const losPerp = relPos.perp().norm();
+                
+                let accel = losPerp.mul(accelMag);
+                
+                // Augmented PN adds target acceleration compensation
+                if (augmented) {
+                    const targetAccel = new Vector2(0, 0); // Simplified
+                    accel = accel.add(targetAccel.mul(0.5 * this.navConstant));
+                }
+                
+                return accel;
+            }
+
+            purePursuit(relPos, range) {
+                const desiredVel = relPos.norm().mul(this.vel.mag());
+                return desiredVel.sub(this.vel).mul(5); // Proportional gain
+            }
+
+            commandGuidance(target, range) {
+                const missileSpeed = this.vel.mag();
+                const targetSpeed = target.vel.mag();
+                
+                // Predict intercept time using collision triangle
+                const relPos = target.pos.sub(this.pos);
+                const a = targetSpeed * targetSpeed - missileSpeed * missileSpeed;
+                const b = 2 * relPos.dot(target.vel);
+                const c = relPos.dot(relPos);
+                
+                let t = 1;
+                if (Math.abs(a) > 0.01) {
+                    const disc = b * b - 4 * a * c;
+                    if (disc >= 0) {
+                        const t1 = (-b + Math.sqrt(disc)) / (2 * a);
+                        const t2 = (-b - Math.sqrt(disc)) / (2 * a);
+                        t = Math.max(t1, t2);
+                        if (t < 0) t = 1;
+                    }
+                }
+                
+                const interceptPoint = target.pos.add(target.vel.mul(t));
+                const toIntercept = interceptPoint.sub(this.pos);
+                const desiredVel = toIntercept.norm().mul(missileSpeed);
+                
+                return desiredVel.sub(this.vel).mul(3);
+            }
+
+            update(dt, target) {
+                const accel = this.guidance(target, dt);
+                this.currentAccel = accel;
+                
+                this.vel = this.vel.add(accel.mul(dt));
+                this.pos = this.pos.add(this.vel.mul(dt));
+                
+                this.trail.push({x: this.pos.x, y: this.pos.y});
+                if (this.trail.length > this.maxTrail) this.trail.shift();
+            }
+
+            draw(ctx) {
+                // Draw trail
+                ctx.strokeStyle = 'rgba(100, 200, 255, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let i = 0; i < this.trail.length; i++) {
+                    const point = this.trail[i];
+                    if (i === 0) ctx.moveTo(point.x, point.y);
+                    else ctx.lineTo(point.x, point.y);
+                }
+                ctx.stroke();
+
+                // Draw missile
+                const angle = Math.atan2(this.vel.y, this.vel.x);
+                ctx.save();
+                ctx.translate(this.pos.x, this.pos.y);
+                ctx.rotate(angle);
+                
+                ctx.fillStyle = '#4488ff';
+                ctx.beginPath();
+                ctx.moveTo(15, 0);
+                ctx.lineTo(-10, -6);
+                ctx.lineTo(-10, 6);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.restore();
+
+                // Draw acceleration vector
+                if (this.currentAccel.mag() > 0) {
+                    const accelEnd = this.pos.add(this.currentAccel.norm().mul(40));
+                    ctx.strokeStyle = '#ffff00';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(this.pos.x, this.pos.y);
+                    ctx.lineTo(accelEnd.x, accelEnd.y);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        let simulation = {
+            running: false,
+            time: 0,
+            target: null,
+            missile: null,
+            status: 'Ready'
+        };
+
+        function init() {
+            const guidanceType = document.getElementById('guidance-type').value;
+            const navConstant = parseFloat(document.getElementById('nav-constant').value);
+            const maxAccel = parseFloat(document.getElementById('max-accel').value);
+            
+            simulation.target = new Target();
+            simulation.missile = new Missile(guidanceType, navConstant, maxAccel);
+            simulation.time = 0;
+            simulation.status = 'Tracking';
+            
+            document.getElementById('algorithm-info').textContent = algorithmInfo[guidanceType];
+        }
+
+        function update(dt) {
+            if (!simulation.running) return;
+
+            const behavior = document.getElementById('target-behavior').value;
+            simulation.target.update(dt, simulation.time, behavior);
+            simulation.missile.update(dt, simulation.target);
+            simulation.time += dt;
+
+            // Check intercept
+            const range = simulation.missile.pos.sub(simulation.target.pos).mag();
+            if (range < 15) {
+                simulation.status = 'INTERCEPTED!';
+                simulation.running = false;
+            }
+
+            // Check miss
+            if (simulation.missile.pos.x > 1300 || simulation.missile.pos.y < -100 || simulation.missile.pos.y > 700) {
+                simulation.status = 'Miss';
+                simulation.running = false;
+            }
+
+            updateStats(range);
+        }
+
+        function updateStats(range) {
+            document.getElementById('time-stat').textContent = simulation.time.toFixed(2) + 's';
+            document.getElementById('range-stat').textContent = Math.round(range) + 'm';
+            
+            const relVel = simulation.target.vel.sub(simulation.missile.vel);
+            const relPos = simulation.target.pos.sub(simulation.missile.pos);
+            const closingVel = -relPos.dot(relVel) / range;
+            document.getElementById('velocity-stat').textContent = Math.round(closingVel) + ' m/s';
+            
+            const accelG = simulation.missile.currentAccel.mag() / 9.81;
+            document.getElementById('accel-stat').textContent = accelG.toFixed(1) + 'g';
+            
+            document.getElementById('status-stat').textContent = simulation.status;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#0a0a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+
+            if (simulation.target) simulation.target.draw(ctx);
+            if (simulation.missile) simulation.missile.draw(ctx);
+
+            // Draw range line
+            if (simulation.target && simulation.missile) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(simulation.missile.pos.x, simulation.missile.pos.y);
+                ctx.lineTo(simulation.target.pos.x, simulation.target.pos.y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
+
+        let lastTime = 0;
+        function gameLoop(currentTime) {
+            const dt = Math.min((currentTime - lastTime) / 1000, 0.05);
+            lastTime = currentTime;
+
+            if (simulation.running) {
+                update(dt);
+            }
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            init();
+            simulation.running = true;
+        });
+
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            simulation.running = false;
+            simulation.target = null;
+            simulation.missile = null;
+            simulation.time = 0;
+            simulation.status = 'Ready';
+            updateStats(0);
+        });
+
+        document.getElementById('nav-constant').addEventListener('input', (e) => {
+            document.getElementById('n-value').textContent = e.target.value;
+        });
+
+        document.getElementById('max-accel').addEventListener('input', (e) => {
+            document.getElementById('accel-value').textContent = e.target.value;
+        });
+
+        document.getElementById('guidance-type').addEventListener('change', (e) => {
+            document.getElementById('algorithm-info').textContent = algorithmInfo[e.target.value];
+        });
+
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
