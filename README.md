@@ -1,3 +1,6 @@
+
+<img width="1190" height="595" alt="Screenshot 2025-11-13 095605" src="https://github.com/user-attachments/assets/001dccd2-3026-4e7a-92aa-a63578ce031b" />
+
 # MissileGuidanceSim
 Missile Guidance Simulator with an Evading Target
 ## 🎯 Guidance Algorithms
